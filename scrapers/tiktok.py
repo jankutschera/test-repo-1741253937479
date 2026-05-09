@@ -1,46 +1,112 @@
-"""TikTok scraper stub via Apify. Disabled by default (paid)."""
+"""TikTok scraper via the clockworks/tiktok-scraper Apify actor.
+
+Output is normalized to the same dict shape as scrapers/reddit.py:
+  {platform, source, title, body, score, comments, url, created_utc}
+
+Pricing notes (May 2026, sanity-check before scaling):
+  ~$0.30 per 1k results on the clockworks actor's pay-per-result tier.
+  Full daily run with 4 hashtags x 30 posts ≈ $0.04.
+"""
 
 from __future__ import annotations
 
+import json
 import os
+from datetime import datetime, timezone
 
-import httpx
-
-
-APIFY_ACTOR = "clockworks/tiktok-scraper"
-APIFY_RUN_SYNC = "https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items"
+from scrapers.apify import ApifyError, run_actor_sync
 
 
-def fetch_hashtags(hashtags: list[str], max_posts: int = 30) -> list[dict]:
-    token = os.environ.get("APIFY_TOKEN")
-    if not token:
+ACTOR = "clockworks/tiktok-scraper"
+
+
+def _to_epoch(value) -> float:
+    """clockworks returns either createTime (epoch seconds int) or createTimeISO."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str) and value:
+        try:
+            return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            return 0.0
+    return 0.0
+
+
+def _primary_hashtag(item: dict) -> str:
+    tags = item.get("hashtags") or []
+    if tags and isinstance(tags, list):
+        first = tags[0]
+        if isinstance(first, dict):
+            name = first.get("name") or first.get("title")
+            if name:
+                return f"#{name}"
+        elif isinstance(first, str):
+            return f"#{first.lstrip('#')}"
+    return "tiktok"
+
+
+def _normalize(item: dict) -> dict:
+    text = (item.get("text") or "").strip()
+    return {
+        "platform": "tiktok",
+        "source": _primary_hashtag(item),
+        "title": text[:300],
+        "body": text,
+        "score": int(item.get("diggCount") or item.get("playCount") or 0),
+        "comments": int(item.get("commentCount") or 0),
+        "url": item.get("webVideoUrl") or item.get("videoUrl") or "",
+        "created_utc": _to_epoch(item.get("createTime") or item.get("createTimeISO")),
+    }
+
+
+def fetch_hashtags(
+    hashtags: list[str],
+    max_posts: int = 30,
+    min_plays: int = 0,
+) -> list[dict]:
+    """Fetch top videos for each hashtag. Returns normalized post dicts.
+
+    Returns [] if APIFY_TOKEN is missing (so the rest of the pipeline still runs).
+    """
+    if not os.environ.get("APIFY_TOKEN"):
         print("[tiktok] APIFY_TOKEN not set — skipping")
         return []
 
+    cleaned = [h.lstrip("#") for h in hashtags if h]
+    if not cleaned:
+        return []
+
     payload = {
-        "hashtags": hashtags,
+        "hashtags": cleaned,
         "resultsPerPage": max_posts,
         "shouldDownloadVideos": False,
         "shouldDownloadCovers": False,
+        "shouldDownloadSubtitles": False,
+        "shouldDownloadSlideshowImages": False,
+        "proxyCountryCode": "None",
     }
-    url = APIFY_RUN_SYNC.format(actor=APIFY_ACTOR.replace("/", "~"))
-    with httpx.Client(timeout=120.0) as client:
-        resp = client.post(url, params={"token": token}, json=payload)
-        resp.raise_for_status()
-        items = resp.json()
 
-    posts = []
-    for it in items:
-        posts.append(
-            {
-                "platform": "tiktok",
-                "source": f"#{it.get('hashtags', [{}])[0].get('name', '')}" if it.get("hashtags") else "tiktok",
-                "title": (it.get("text") or "")[:300],
-                "body": it.get("text") or "",
-                "score": int(it.get("diggCount") or 0),
-                "comments": int(it.get("commentCount") or 0),
-                "url": it.get("webVideoUrl") or "",
-                "created_utc": float(it.get("createTimeISO") and 0 or 0),
-            }
-        )
+    try:
+        items = run_actor_sync(ACTOR, payload, timeout=300.0)
+    except ApifyError as e:
+        print(f"[tiktok] {e}")
+        return []
+
+    posts = [_normalize(it) for it in items if it]
+    if min_plays:
+        posts = [p for p in posts if p["score"] >= min_plays]
+    posts.sort(key=lambda p: p["score"], reverse=True)
+    print(f"[tiktok] fetched {len(posts)} posts across {len(cleaned)} hashtags")
     return posts
+
+
+if __name__ == "__main__":
+    from dotenv import load_dotenv
+
+    load_dotenv()
+    sample = fetch_hashtags(
+        ["adhdfounder", "adhdentrepreneur", "neurodivergentfounder"],
+        max_posts=15,
+    )
+    print(json.dumps(sample[:5], indent=2, ensure_ascii=False))
+    print(f"\ntotal: {len(sample)}")

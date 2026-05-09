@@ -43,20 +43,22 @@ reddit:
     - productivity
 
 tiktok:
-  enabled: false
+  enabled: false  # set true once APIFY_TOKEN is in .env
   hashtags:
     - adhdfounder
     - adhdentrepreneur
     - adhdinbusiness
     - neurodivergentfounder
   max_posts: 30
+  min_plays: 5000
 
 instagram:
-  enabled: false
+  enabled: false  # set true once APIFY_TOKEN is in .env
   hashtags:
     - adhdfounder
     - adhdentrepreneur
   max_posts: 30
+  min_likes: 500
 
 output:
   top_n_angles: 5

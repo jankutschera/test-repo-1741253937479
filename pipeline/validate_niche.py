@@ -27,11 +27,23 @@ def gather_posts(cfg: dict) -> list[dict]:
 
     if cfg.get("tiktok", {}).get("enabled"):
         tk = cfg["tiktok"]
-        posts.extend(tiktok.fetch_hashtags(tk["hashtags"], tk.get("max_posts", 30)))
+        posts.extend(
+            tiktok.fetch_hashtags(
+                tk["hashtags"],
+                max_posts=tk.get("max_posts", 30),
+                min_plays=tk.get("min_plays", 0),
+            )
+        )
 
     if cfg.get("instagram", {}).get("enabled"):
         ig = cfg["instagram"]
-        posts.extend(instagram.fetch_hashtags(ig["hashtags"], ig.get("max_posts", 30)))
+        posts.extend(
+            instagram.fetch_hashtags(
+                ig["hashtags"],
+                max_posts=ig.get("max_posts", 30),
+                min_likes=ig.get("min_likes", 0),
+            )
+        )
 
     return posts
 
