@@ -1,0 +1,65 @@
+niche:
+  name: ADHD Founders
+  description: >
+    Neurodivergent entrepreneurs and operators building startups, agencies and
+    online businesses. Audience cares about: dopamine-driven productivity,
+    burnout recovery, hyperfocus, late diagnosis, anti-hustle systems,
+    accountability hacks, ADHD medication & founder performance.
+
+brand_voice:
+  tone: direct, vulnerable, anti-hustle, slightly contrarian
+  pov: first-person from a founder who has lived it
+  forbidden:
+    - generic productivity advice ("just use a planner")
+    - shaming language ("lazy", "undisciplined")
+    - corporate buzzwords
+
+reddit:
+  subreddits:
+    - ADHD
+    - adhdwomen
+    - adhd_anxiety
+    - ADHD_Programmers
+    - Entrepreneur
+    - smallbusiness
+    - SaaS
+    - Indiehackers
+  sort: top
+  timeframe: week
+  posts_per_sub: 25
+  min_score: 50
+  keywords_must_match_any:
+    - founder
+    - startup
+    - business
+    - solopreneur
+    - entrepreneur
+    - building
+    - launching
+    - burnout
+    - dopamine
+    - hyperfocus
+    - executive function
+    - productivity
+
+tiktok:
+  enabled: false
+  hashtags:
+    - adhdfounder
+    - adhdentrepreneur
+    - adhdinbusiness
+    - neurodivergentfounder
+  max_posts: 30
+
+instagram:
+  enabled: false
+  hashtags:
+    - adhdfounder
+    - adhdentrepreneur
+  max_posts: 30
+
+output:
+  top_n_angles: 5
+  scripts_per_angle: 1
+  hooks_per_script: 5
+  posts_per_day: 3
