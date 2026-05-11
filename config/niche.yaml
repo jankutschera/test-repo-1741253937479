@@ -65,3 +65,42 @@ output:
   scripts_per_angle: 1
   hooks_per_script: 5
   posts_per_day: 3
+
+visuals:
+  # Always appended to every Flux prompt for visual consistency.
+  brand_style: >
+    minimalist hand-drawn line illustration, navy ink on cream paper,
+    single subject, vertical 9:16 composition, lots of negative space,
+    no text, no logos
+  flux_model: black-forest-labs/flux-1.1-pro
+  width: 1080
+  height: 1920
+  # Deterministic seed base — the same angle_id always gets the same look.
+  seed_base: 4242
+
+voice:
+  # ElevenLabs voice ID. Recommendation: pick one consistent narrator and never change it.
+  elevenlabs_voice_id: 21m00Tcm4TlvDq8ikWAM
+  model_id: eleven_turbo_v2_5
+  stability: 0.5
+  similarity_boost: 0.75
+
+schedule:
+  timezone: Europe/Berlin
+  # Slot → local time of day. dispatch.py schedules each post for tomorrow at this time.
+  slots:
+    morning: "08:00"
+    midday: "12:30"
+    evening: "20:00"
+
+postiz:
+  # Self-hosted Postiz API base, e.g. https://postiz.your-domain.com — no trailing slash.
+  # The actual URL goes in .env (POSTIZ_API_URL); this block holds channel mapping.
+  # Integration IDs come from: GET {POSTIZ_API_URL}/public/v1/integrations
+  integrations:
+    instagram: ""   # paste the Postiz integration id for the IG account
+    tiktok: ""      # paste the Postiz integration id for the TikTok account
+  # Which channels every post should go out to. Empty IDs above are skipped.
+  channels:
+    - instagram
+    - tiktok
